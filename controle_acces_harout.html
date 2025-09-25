@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Contrôle d'accès - HAROUT Capucine</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        select, button { margin: 10px; padding: 5px; font-size: 16px; }
+        #result { font-size: 48px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Contrôle d'accès - HAROUT Capucine</h1>
+    <label for="semaine">Semaine :</label>
+    <select id="semaine">
+        <option value="A">A</option>
+        <option value="B">B</option>
+    </select>
+
+    <label for="jour">Jour :</label>
+    <select id="jour">
+        <option value="lundi">Lundi</option>
+        <option value="mardi">Mardi</option>
+        <option value="mercredi">Mercredi</option>
+        <option value="jeudi">Jeudi</option>
+        <option value="vendredi">Vendredi</option>
+    </select>
+
+    <label for="heure">Heure :</label>
+    <select id="heure"></select>
+
+    <button onclick="verifierAutorisation()">Vérifier</button>
+
+    <div id="result"></div>
+
+    <script>
+        const timeSlots = [
+            "08h05-09h00", "09h05-10h00", "10h15-11h10", "11h15-12h10",
+            "12h25-13h20", "13h25-14h20", "14h35-15h30", "15h35-16h30", "17h30-18h30"
+        ];
+
+        const heureSelect = document.getElementById("heure");
+        timeSlots.forEach(slot => {
+            const option = document.createElement("option");
+            option.value = slot;
+            option.textContent = slot;
+            heureSelect.appendChild(option);
+        });
+
+        let scheduleA = {};
+        let scheduleB = {};
+
+        async function loadSchedules() {
+            const aResponse = await fetch("schedule_a.json");
+            scheduleA = await aResponse.json();
+            const bResponse = await fetch("schedule_b.json");
+            scheduleB = await bResponse.json();
+        }
+
+        function verifierAutorisation() {
+            const semaine = document.getElementById("semaine").value;
+            const jour = document.getElementById("jour").value;
+            const heure = document.getElementById("heure").value;
+
+            const schedule = (semaine === "A") ? scheduleA : scheduleB;
+            const coursDuJour = schedule[jour];
+
+            const index = timeSlots.indexOf(heure);
+            const estPremierCours = index === 0 && coursDuJour[heure];
+            const estDernierCours = index === timeSlots.length - 1 && coursDuJour[heure];
+
+            // Vérifier s'il y a cours à cette heure
+            const estCours = coursDuJour[heure] && coursDuJour[heure].trim() !== "";
+
+            // Vérifier si c'est la première ou dernière heure avec cours
+            let premierIndex = timeSlots.findIndex(slot => coursDuJour[slot] && coursDuJour[slot].trim() !== "");
+            let dernierIndex = timeSlots.slice().reverse().findIndex(slot => coursDuJour[slot] && coursDuJour[slot].trim() !== "");
+            dernierIndex = timeSlots.length - 1 - dernierIndex;
+
+            const estAutorise = index === premierIndex || index === dernierIndex;
+
+            const resultDiv = document.getElementById("result");
+            if (estCours && estAutorise) {
+                resultDiv.textContent = "✅";
+                resultDiv.style.color = "green";
+            } else {
+                resultDiv.textContent = "❌";
+                resultDiv.style.color = "red";
+            }
+        }
+
+        loadSchedules();
+    </script>
+</body>
+</html>
